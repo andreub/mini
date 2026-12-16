@@ -157,6 +157,14 @@ if(_jetkvm_project_ver_length GREATER 31)
 endif()
 project(jetkvm-mini)
 
+# The Wi-Fi image also carries the C5 firmware in each 6 MiB OTA slot.
+if(JETKVM_BOARD_VARIANT STREQUAL "wifi" AND CONFIG_COMPILER_OPTIMIZATION_PERF)
+    foreach(component lvgl__lvgl jetkvm_screen bt espressif__network_provisioning protocomm)
+        idf_component_get_property(_jetkvm_size_lib ${component} COMPONENT_LIB)
+        target_compile_options(${_jetkvm_size_lib} PRIVATE -Os)
+    endforeach()
+endif()
+
 # Recovery image for offset 0, merged from idf.py's flash_args. A custom
 # command rather than IDF's always-stale merge-bin target.
 idf_build_get_property(_jetkvm_python PYTHON)
