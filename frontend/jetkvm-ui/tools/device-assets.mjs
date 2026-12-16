@@ -56,6 +56,7 @@ function fontSubset() {
       const font = await readFile(resolve(root, FONT_SOURCE));
       const subset = await subsetFont(font, await sourceCharacters(root), {
         targetFormat: "woff2",
+        variationAxes: { opsz: 14 },
         preserveNameIds: Array.from({ length: 256 }, (_, id) => id),
       });
       await mkdir(resolve(root, FONT_SUBSET_DIR), { recursive: true });
