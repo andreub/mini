@@ -29,6 +29,9 @@ The C5 runs ESP-Hosted-MCU 2.12.3 firmware built with ESP-IDF 5.5.4 (`components
 | Thread RCP forwarded to `ot-br-posix` on the Home Assistant host | possible, fragile | As above, plus spinel over TCP; spinel timing over Wi-Fi is the risk |
 | Zigbee coordinator on the C5, relayed to Zigbee2MQTT or ZHA | yes, software only | esp-coordinator built into the C5 ESP-Hosted image with its host transport on `CustomRpc`, and a P4 bridge from `CustomRpc` to a TCP socket. Stays on ESP-IDF 6.0.2 and ESP-Hosted 2.12.3 |
 | Zigbee stack on the P4, C5 as RCP | no | esp-zigbee-lib needs a UART, and the board has none between the chips |
+| USB Zigbee dongle on the EXT port, relayed to Zigbee2MQTT or ZHA | likely, both boards | P4 USB host on the EXT port, a USB serial driver and a serial-to-TCP bridge. See [USB dongle on the EXT port](#usb-dongle-on-the-ext-port) |
+
+Thread and Zigbee share the 802.15.4 radio but not the network layers, so a Thread border router cannot control Zigbee devices. Running both on one radio (multiprotocol) exists only for Silicon Labs radios, and Home Assistant no longer recommends it.
 
 Thread is IP, so a border router on the Mini W already makes its devices reachable from Home Assistant (Matter over Thread through the Matter server). Zigbee needs the NCP relay:
 
@@ -40,15 +43,44 @@ Zigbee devices -RF- C5 [ESP-Hosted Wi-Fi + esp-coordinator]
                     Home Assistant host: Zigbee2MQTT (adapter: zboss, port: tcp://<mini-w>:6638)
 ```
 
+## USB dongle on the EXT port
+
+```text
+Zigbee devices -RF- USB dongle -USB- Mini (P4 USB host) [serial <-> TCP :6638] -LAN- Home Assistant host: ZHA or Zigbee2MQTT (tcp://<mini>:6638)
+```
+
+A standard USB Zigbee coordinator (EZSP, Z-Stack or ZBOSS firmware) keeps its own stack, so the Mini only forwards its serial stream. ZHA and Zigbee2MQTT already accept these coordinators over TCP. This needs no C5 change and works on both boards.
+
+What the sources confirm:
+
+- The EXT port carries the P4's USB Serial/JTAG lines, FSLS PHY 0 on GPIO24/25 (`components/jetkvm_usb_debugging/include/jetkvm_usb_debugging.h`).
+- The P4's USB 1.1 OTG controller (full speed, host capable) is unused: the target port is the USB 2.0 controller on the UTMI PHY. By default it sits on FSLS PHY 1, GPIO26/27.
+- `LP_SYS.usb_ctrl.sw_usb_phy_sel` swaps the two FSLS PHYs, putting the OTG controller on PHY 0 (the EXT port) and USB Serial/JTAG on PHY 1 (ESP-IDF 6.0.2 `usb_wrap_ll_phy_select()` in `components/esp_hal_usb/esp32p4/include/hal/usb_wrap_ll.h`). Both P4 register revisions have the field. The ESP-IDF 6.0.2 PHY driver never calls it, so the firmware must, before it installs the USB host.
+- USB host on the EXT port and USB debugging exclude each other.
+
+Not confirmed:
+
+- VBUS: the EXT port is a power input, and nothing shows that the Mini can source 5 V there. A dongle needs it from a powered hub with pass-through or a splitter cable.
+- CC: the port presumably presents as a sink, so some adapters and hubs may not attach even with host mode forced in software.
+- Enumeration of a real dongle on hardware.
+
+A test build that swaps the PHY, installs the USB host and logs enumerated devices answers all three.
+
 ## Open risks
+
+For the C5 options:
 
 - C5 RAM: 384 KB SRAM must hold the ESP-Hosted Wi-Fi firmware and the Zigbee or Thread stack. esp-coordinator sizes its 200-node table for the C6 (512 KB).
 - Coexistence: Wi-Fi and 802.15.4 share the C5. esp-coordinator's Wi-Fi coexistence build is C6-only. Joining Wi-Fi on 5 GHz should help; untested.
 - The C5 is the Mini W's only network link, so a fault in the 802.15.4 stack also takes the KVM offline.
+For every option:
+
 - Zigbee2MQTT over TCP and Wi-Fi may need longer timeouts.
 - The NCP socket gives full control of the Zigbee network, including its key. It must be off by default and limited to the local network.
 - A Thread border router or Zigbee bridge on the P4 adds memory load, so its PR also needs `tools/combined_load/run.sh <bench>`.
 
-## First step
+## First steps
 
-Build esp-coordinator into the C5 ESP-Hosted 2.12.3 image and measure free heap with Wi-Fi connected. If it fits, the Zigbee relay is the cheaper path; Thread waits for an ESP-IDF 6.2 release.
+1. USB dongle: run the EXT port test build with a dongle behind a powered hub. If it enumerates, this is the cheapest Zigbee path and works on both boards.
+2. C5 Zigbee: build esp-coordinator into the C5 ESP-Hosted 2.12.3 image and measure free heap with Wi-Fi connected.
+3. Thread waits for an ESP-IDF 6.2 release.
