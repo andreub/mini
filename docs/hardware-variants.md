@@ -42,3 +42,5 @@ Where there is no Wi-Fi network to join, the Wi-Fi board hosts its own. Hold Men
 | 10, 11 | `TX0`, `RX0` | test pads only |
 | 12 | `C5_BOOT` | GPIO7 |
 | 13, 14 | `GND` | ground |
+
+Zigbee and Thread are not supported. See [Zigbee and Thread on the Mini W](zigbee-thread.md) for what the C5 could do.
