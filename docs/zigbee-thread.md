@@ -10,7 +10,7 @@ The firmware has no Zigbee or Thread support today. This page records what the h
 | ESP32-C5 (Mini W only) | yes, 2.4 GHz | Connected over 4-bit SDIO only. `TX0`/`RX0` on FPC1 go to test pads, not to the P4 (see [hardware variants](hardware-variants.md#esp32-c5-connector-fpc1-wi-fi-board)) |
 | Ethernet board | — | No co-processor, so no 802.15.4 radio |
 
-The C5 runs ESP-Hosted-MCU 2.12.3 firmware built with ESP-IDF 5.5.4 (`components/jetkvm_c5_wifi/firmware/`), and only carries Wi-Fi.
+The C5 runs ESP-Hosted-MCU 2.12.3 firmware built with ESP-IDF 5.5.4 (`components/jetkvm_c5_wifi/firmware/`). It carries Wi-Fi and the Bluetooth LE controller (NimBLE runs on the P4, see `sdkconfig.wifi.defaults`). The shipped `c5_network_adapter_zlib.bin` contains no `ieee802154`, `openthread`, `zigbee` or `zboss` strings, so 802.15.4 is not built in.
 
 ## Upstream support
 
@@ -20,6 +20,7 @@ The C5 runs ESP-Hosted-MCU 2.12.3 firmware built with ESP-IDF 5.5.4 (`components
   - Setups B and C: spinel on a dedicated UART. Not available on the Mini W.
 - **esp-zigbee-lib** (esp-zigbee-sdk) has two radio modes only: `ESP_ZIGBEE_RADIO_MODE_NATIVE` and `ESP_ZIGBEE_RADIO_MODE_UART_RCP`. It ships as a binary, so a Zigbee stack on the P4 cannot use the C5 radio over SDIO.
 - **[esp-coordinator](https://github.com/tostmann/esp-coordinator)** (MIT) is a ZBOSS NCP firmware for ESP32-C6, ESP32-C5 (since v1.4.0) and ESP32-H2. Zigbee2MQTT talks to it with `adapter: zboss`, and `zigpy-zboss` (experimental, used by ZHA) also works. Third-party projects already serve it over TCP port 6638.
+- **jetkvm/mini**: no branch, pull request or issue covers Zigbee, Thread, 802.15.4, USB host or a serial-to-TCP bridge. The C5 pull requests cover Wi-Fi and Bluetooth only.
 
 ## Options
 
@@ -73,6 +74,7 @@ For the C5 options:
 - C5 RAM: 384 KB SRAM must hold the ESP-Hosted Wi-Fi firmware and the Zigbee or Thread stack. esp-coordinator sizes its 200-node table for the C6 (512 KB).
 - Coexistence: Wi-Fi and 802.15.4 share the C5. esp-coordinator's Wi-Fi coexistence build is C6-only. Joining Wi-Fi on 5 GHz should help; untested.
 - The C5 is the Mini W's only network link, so a fault in the 802.15.4 stack also takes the KVM offline.
+
 For every option:
 
 - Zigbee2MQTT over TCP and Wi-Fi may need longer timeouts.
@@ -81,6 +83,7 @@ For every option:
 
 ## First steps
 
-1. USB dongle: run the EXT port test build with a dongle behind a powered hub. If it enumerates, this is the cheapest Zigbee path and works on both boards.
-2. C5 Zigbee: build esp-coordinator into the C5 ESP-Hosted 2.12.3 image and measure free heap with Wi-Fi connected.
-3. Thread waits for an ESP-IDF 6.2 release.
+1. TCP bridge: a serial-to-TCP bridge on port 6638 with a fake backend and host tests. Both the USB dongle and the C5 paths end in it, and it needs no hardware.
+2. USB dongle: run the EXT port test build with a dongle behind a powered hub. If it enumerates, this is the cheapest Zigbee path and works on both boards.
+3. C5 Zigbee: build esp-coordinator into the C5 ESP-Hosted 2.12.3 image and measure free heap with Wi-Fi connected.
+4. Thread waits for an ESP-IDF 6.2 release.
