@@ -65,7 +65,13 @@ Not confirmed:
 - CC: the port presumably presents as a sink, so some adapters and hubs may not attach even with host mode forced in software.
 - Enumeration of a real dongle on hardware.
 
-A test build that swaps the PHY, installs the USB host and logs enumerated devices answers all three.
+A test build that swaps the PHY, installs the USB host and logs enumerated devices answers all three. It exists, untested on hardware, on branch `usb-host-ext-test` (`components/jetkvm_usb_host_test/`):
+
+- Build it with `docker build --build-arg USB_HOST_TEST=1 ...`; `tools/release_config.py` refuses it in a release.
+- It starts only while USB debugging is off, so the EXT port is either a debug port or a USB host.
+- It supports hubs and opens the first CP210x, CH34x or CDC-ACM serial device at 115200 8N1 (`CONFIG_JETKVM_USB_HOST_TEST_BAUD`).
+- That device goes to the serial-to-TCP bridge (`components/jetkvm_serial_bridge/`, branch `tcp-serial-bridge`) on port 6638, limited to the Mini's local subnet.
+- Port 6639 returns a text report: USB debugging state, the open device, the bridge client, byte counts and the enumeration log. With no device listed, the PHY swap, VBUS or CC failed; the component README maps each result to its cause.
 
 ## Open risks
 
@@ -83,7 +89,7 @@ For every option:
 
 ## First steps
 
-1. TCP bridge: a serial-to-TCP bridge on port 6638 with a fake backend and host tests. Both the USB dongle and the C5 paths end in it, and it needs no hardware.
-2. USB dongle: run the EXT port test build with a dongle behind a powered hub. If it enumerates, this is the cheapest Zigbee path and works on both boards.
+1. TCP bridge: done on branch `tcp-serial-bridge`, a serial-to-TCP bridge on port 6638 with a fake backend and host tests. Both the USB dongle and the C5 paths end in it.
+2. USB dongle: the EXT port test build is done on branch `usb-host-ext-test`. Next, run it with a dongle behind a powered hub. If it enumerates, this is the cheapest Zigbee path and works on both boards.
 3. C5 Zigbee: build esp-coordinator into the C5 ESP-Hosted 2.12.3 image and measure free heap with Wi-Fi connected.
 4. Thread waits for an ESP-IDF 6.2 release.
