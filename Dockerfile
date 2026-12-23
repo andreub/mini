@@ -6,10 +6,12 @@
 #
 #   docker buildx build --build-arg VERSION=<PROJECT_VER> --build-arg BOARD=<ethernet|wifi> \
 #       [--build-arg MOCK_CLOUD_JWKS_URL=<url>] [--build-arg WIFI_SETUP_LOG_CODE=1] \
-#       [--build-arg USB_DEBUGGING=1] [--build-arg MEMORY_OWNERS=1] \
+#       [--build-arg USB_DEBUGGING=1] [--build-arg USB_HOST_TEST=1] [--build-arg MEMORY_OWNERS=1] \
 #       [--build-arg VIDEO_TUNING=1] --output type=local,dest=<dir> .
 #
 # USB_DEBUGGING=1 keeps the USB Serial/JTAG port on by default.
+# USB_HOST_TEST=1 makes the EXT port a USB host for a serial radio
+# (components/jetkvm_usb_host_test).
 # MEMORY_OWNERS=1 counts heap bytes per task (components/jetkvm_memory_owners).
 # VIDEO_TUNING=1 lets /webrtc/stats set encoder toggles (tools/sprites).
 #
@@ -48,6 +50,7 @@ ARG BOARD
 ARG MOCK_CLOUD_JWKS_URL=
 ARG WIFI_SETUP_LOG_CODE=0
 ARG USB_DEBUGGING=0
+ARG USB_HOST_TEST=0
 ARG MEMORY_OWNERS=0
 ARG VIDEO_TUNING=0
 # A fresh tree's first configure stops once and asks for another run
@@ -61,6 +64,11 @@ RUN --mount=type=cache,target=/component-cache,sharing=locked \
         0) ;; \
         1) echo CONFIG_JETKVM_USB_DEBUGGING_DEFAULT_ON=y >> /tmp/bench.defaults ;; \
         *) echo "USB_DEBUGGING must be 0 or 1" >&2; exit 1 ;; \
+    esac && \
+    case "$USB_HOST_TEST" in \
+        0) ;; \
+        1) echo CONFIG_JETKVM_USB_HOST_TEST=y >> /tmp/bench.defaults ;; \
+        *) echo "USB_HOST_TEST must be 0 or 1" >&2; exit 1 ;; \
     esac && \
     case "$MEMORY_OWNERS" in \
         0) ;; \

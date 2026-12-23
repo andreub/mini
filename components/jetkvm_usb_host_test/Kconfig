@@ -1,0 +1,20 @@
+menu "JetKVM EXT port USB host test"
+
+config JETKVM_USB_HOST_TEST
+    bool "Use the EXT port as a USB host for a serial radio (bench builds only)"
+    default n
+    select USB_HOST_HUBS_SUPPORTED
+    help
+        Moves the full-speed USB OTG controller onto the Power/EXT connector
+        in host mode, opens the first CP210x, CH34x or CDC-ACM device there
+        and passes its bytes to TCP port 6638 (components/jetkvm_serial_bridge).
+        TCP port 6639 prints what the USB host saw. Both ports have no
+        password and accept only the local subnet. Needs USB debugging off.
+        tools/release_config.py refuses a release build with this option.
+
+config JETKVM_USB_HOST_TEST_BAUD
+    int "Serial speed of the USB device"
+    depends on JETKVM_USB_HOST_TEST
+    default 115200
+
+endmenu

@@ -1,0 +1,9 @@
+version: "0.1.0"
+description: "EXT port USB host test with a serial radio (bench builds only)"
+targets:
+  - esp32p4
+dependencies:
+  espressif/usb: "==1.6.0"
+  espressif/usb_host_cdc_acm: "==2.4.1"
+  espressif/usb_host_cp210x_vcp: "==2.2.0"
+  espressif/usb_host_ch34x_vcp: "==2.2.1"

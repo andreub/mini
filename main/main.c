@@ -59,6 +59,7 @@
 #include "jetkvm_settings.h"
 #include "jetkvm_time_sync.h"
 #include "jetkvm_usb_debugging.h"
+#include "jetkvm_usb_host_test.h"
 #include "jetkvm_usb_hid.h"
 #include "jetkvm_usb_service.h"
 #include "jetkvm_audio.h"
@@ -1227,6 +1228,7 @@ void app_main(void)
     if (reset_pending) {
         jetkvm_usb_debugging_start();
     }
+    jetkvm_usb_host_test_start();
 
     p4_device_set_wake_on_lan_available(false);
     ret = jetkvm_wol_init();

@@ -321,7 +321,11 @@ direct_dependencies:
 - espressif/mqtt
 - espressif/network_provisioning
 - espressif/tinyusb
+- espressif/usb
+- espressif/usb_host_cdc_acm
+- espressif/usb_host_ch34x_vcp
+- espressif/usb_host_cp210x_vcp
 - lvgl/lvgl
-manifest_hash: aeb487b06ef6ffe1c9c2486efa166f518d3370f5a61d7b1cdda64908c628c551
+manifest_hash: 44b886b23429b16747d763fb704448656966bcc1104b54f41cc9e7e909395032
 target: esp32p4
 version: 3.0.0
